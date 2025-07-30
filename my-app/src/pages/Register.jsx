@@ -19,8 +19,14 @@ export default function Register() {
     const navigate = useNavigate();
     const fetchStudents = async () => {
         if (!year || !department || !division) {
-            return toast.error("Select Year, Department and Division first.");
+            const missingFields = [];
+            if (!year) missingFields.push("Year");
+            if (!department) missingFields.push("Department");
+            if (!division) missingFields.push("Division");
+
+            return toast.error(`Select required ${missingFields.join(", ")}`);
         }
+
 
         try {
             setLoading(true)
@@ -80,16 +86,17 @@ export default function Register() {
 
     const handleExcelUpload = (e) => {
         const file = e.target.files[0];
+
         if (!file) return;
-    
+        setFileName(file.name);
         const reader = new FileReader();
         reader.onload = (event) => {
             const data = new Uint8Array(event.target.result);
             const workbook = XLSX.read(data, { type: "array" });
             const sheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[sheetName];
-            const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: ["rollNo", "name"], range:0 });
-    
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: ["rollNo", "name"], range: 0 });
+
             const cleanedData = jsonData
                 .map(row => {
                     const roll = Number(String(row.rollNo).trim());
@@ -99,9 +106,9 @@ export default function Register() {
                         : null;
                 })
                 .filter(Boolean); // removes all nulls
-    
+
             setExcelStudents(cleanedData);
-    
+
             if (cleanedData.length === 0) {
                 toast.error("No valid students found in the Excel file.");
             } else {
@@ -110,7 +117,7 @@ export default function Register() {
         };
         reader.readAsArrayBuffer(file);
     };
-    
+
     const addStudent = () => setStudents([...students, { name: "", rollNo: "" }]);
     const removeStudent = (indexToRemove) => {
         if (students.length === 1) {
@@ -128,7 +135,12 @@ export default function Register() {
         e.preventDefault();
 
         if (!year || !department || !division) {
-            return toast.error("Select Year, Department and Division first.");
+            const missingFields = [];
+            if (!year) missingFields.push("Year");
+            if (!department) missingFields.push("Department");
+            if (!division) missingFields.push("Division");
+
+            return toast.error(`Select required ${missingFields.join(", ")}`);
         }
 
         const currentStudents = excelStudents.length > 0 ? excelStudents : students;
@@ -166,7 +178,7 @@ export default function Register() {
         }
     };
 
-
+    const [fileName, setFileName] = useState("");
     return (
         <div className="p-6 max-w-4xl mx-auto bg-white shadow-md rounded-lg mt-8">
             <div className="flex items-center justify-between mb-6">
@@ -177,15 +189,7 @@ export default function Register() {
                 >
                     Register Teacher
                 </button>
-                <div className="my-4">
-                    <label className="block mb-2 font-medium text-gray-700">Upload Excel File:</label>
-                    <input
-                        type="file"
-                        accept=".xlsx, .xls"
-                        onChange={handleExcelUpload}
-                        className="border border-gray-300 p-2 rounded w-full"
-                    />
-                </div>
+
 
             </div>
 
@@ -236,9 +240,39 @@ export default function Register() {
 
                         </div>
                     ))}
-                    <button type="button" onClick={addStudent} className="text-blue-600 underline cursor-pointer">
-                        + Add another student
-                    </button>
+                    <div className="flex flex-col md:flex-row justify-between items-center gap-4 p-4 rounded shadow">
+                        {excelStudents.length <= 0 && <button
+                            type="button"
+                            onClick={addStudent}
+                            className="cursor-pointer text-blue-600 underline hover:text-blue-800 transition duration-150"
+                        >
+                            + Add another student
+                        </button>}
+
+                        <div className="flex items-center gap-4">
+                            <label
+                                htmlFor="excel-upload"
+                                className="cursor-pointer bg-blue-100 text-blue-700 font-medium px-4 py-2 rounded hover:bg-blue-200 transition"
+                            >
+                                📁 Choose Excel File
+                            </label>
+                            <input
+                                id="excel-upload"
+                                type="file"
+                                accept=".xlsx, .xls"
+                                onChange={(e) => {
+                                    handleExcelUpload(e);
+                                    e.target.value = ""; // allow same file re-selection
+                                }}
+                                className="hidden"
+                            />
+                            <span className="text-sm text-gray-600">{fileName || "No file selected"}</span>
+                        </div>
+
+                    </div>
+
+
+
                 </div>
 
                 <div className="flex gap-4 mt-6">
@@ -314,7 +348,7 @@ export default function Register() {
 
             {fetchedStudents.length > 0 && (
                 <div className="mt-8 bg-gray-50 p-4 rounded border">
-                    <h3 className="font-bold text-xl mb-3">Existing Students:</h3>
+                    <h3 className="font-bold text-xl mb-3">Existing Students:({fetchedStudents.length})</h3>
                     <ul className="list-disc pl-5 space-y-1 text-gray-700">
                         {fetchedStudents.map((stu, index) => (
                             <li key={index}>
