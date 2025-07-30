@@ -10,26 +10,11 @@ router.post("/register", async (req, res) => {
     return res.status(400).json({ message: "Missing or invalid fields" });
   }
 
-
-    // console.log("Incoming Request:");
-    // console.log("Year:", year);
-    // console.log("Division:", division);
-    // console.log("Department:", department);
-    // console.log("Students:", students);
-  
   try {
-    let existing = await Template.findOne({ year, division, department });
-    // console.log("Existing Template Found:", existing);
+    const existing = await Template.findOne({ year, division, department });
 
     if (existing) {
-      // Ensure rollNo comparison is type-safe (convert to Number)
       const existingRollNos = new Set(existing.students.map(s => Number(s.rollNo)));
-      // console.log("Existing rollNos in DB:", existing.students.map(s => s.rollNo));
-      // console.log("Incoming rollNos:", students.map(s => s.rollNo));
-      // console.log("Duplicate check:", students.filter(s => existing.students.some(e => e.rollNo === s.rollNo)));
-      
-
-      // Check for duplicates from incoming data
       const duplicateStudents = students.filter(s => existingRollNos.has(Number(s.rollNo)));
 
       if (duplicateStudents.length > 0) {
@@ -39,16 +24,16 @@ router.post("/register", async (req, res) => {
         });
       }
 
-      // No duplicates, add new students
       existing.students.push(...students);
       await existing.save();
       return res.status(200).json({ message: "Students added to existing template" });
     }
 
-    // No template exists — create new
+    // Create new template
     const newTemplate = new Template({ year, division, department, students });
     await newTemplate.save();
     res.status(201).json({ message: "Template created successfully" });
+
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error" });
