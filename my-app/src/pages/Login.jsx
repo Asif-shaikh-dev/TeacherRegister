@@ -1,24 +1,28 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "../authContext";
+import { Navigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import API, { errorMessage } from "../api";
+import { startSession, useLoggedIn } from "../session";
+
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const navigate = useNavigate();
-  const { setIsAdminAuthenticated } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const loggedIn = useLoggedIn();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (
-      email === import.meta.env.VITE_ADMIN_EMAIL &&
-      password === import.meta.env.VITE_ADMIN_PASSWORD
-    ) {
-      setIsAdminAuthenticated(true);
-      navigate("/register");
-    } else {
-      alert("Invalid credentials");
+    setLoading(true);
+    try {
+      const { data } = await API.post("/login", { email, password });
+      startSession(data.token);
+    } catch (err) {
+      toast.error(errorMessage(err));
+      setLoading(false);
     }
   };
+
+  if (loggedIn) return <Navigate to="/register" replace />;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100">
@@ -38,7 +42,9 @@ export default function Login() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <button className="bg-blue-600 text-white px-4 py-2 w-full rounded">Login</button>
+        <button disabled={loading} className="bg-blue-600 text-white px-4 py-2 w-full rounded disabled:opacity-50">
+          {loading ? "Logging in..." : "Login"}
+        </button>
       </form>
     </div>
   );

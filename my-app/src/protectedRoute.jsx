@@ -1,24 +1,17 @@
+import { useEffect } from "react";
 import { Navigate } from "react-router-dom";
-import { useAuth } from "./authContext";
 import { toast } from "react-toastify";
-import { useEffect, useState } from "react";
+import { useLoggedIn } from "./session";
 
 const ProtectedRoute = ({ children }) => {
-  const { isAdminAuthenticated } = useAuth();
-  const [unauthorized, setUnauthorized] = useState(false);
+  const loggedIn = useLoggedIn();
 
   useEffect(() => {
-    if (!isAdminAuthenticated) {
-      toast.error("You must be logged in to access this page.");
-      setUnauthorized(true);
-    }
-  }, [isAdminAuthenticated]);
+    // The id stops the same message from showing twice.
+    if (!loggedIn) toast.error("You must be logged in to access this page.", { toastId: "login-needed" });
+  }, [loggedIn]);
 
-  if (unauthorized) {
-    return <Navigate to="/" />;
-  }
-
-  return isAdminAuthenticated ? children : null;
+  return loggedIn ? children : <Navigate to="/" replace />;
 };
 
 export default ProtectedRoute;
